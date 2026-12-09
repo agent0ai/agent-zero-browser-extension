@@ -1,6 +1,5 @@
 import { render } from "preact";
 
-import { App } from "./App";
-import "./styles.css";
+import { InstanceApp } from "../instance/App";
 
-render(<App />, document.getElementById("app")!);
+render(<InstanceApp />, document.getElementById("app")!);

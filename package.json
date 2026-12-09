@@ -1,13 +1,13 @@
 {
   "name": "agent-zero-chrome-extension",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.3.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "build:development": "vite build --mode local-development",
-    "test": "vitest run",
+    "test": "vitest run && node --test scripts/*.test.mjs",
     "test:watch": "vitest",
     "e2e": "playwright test"
   },
@@ -15,14 +15,15 @@
     "preact": "^10.26.4"
   },
   "devDependencies": {
+    "@crxjs/vite-plugin": "^2.7.1",
     "@playwright/test": "^1.52.0",
-    "@crxjs/vite-plugin": "^2.0.0-beta.25",
     "@preact/preset-vite": "^2.10.1",
     "@types/chrome": "^0.0.292",
     "@types/node": "^22.13.10",
+    "@types/picomatch": "^4.0.3",
     "playwright": "^1.52.0",
     "typescript": "^5.8.2",
-    "vite": "^6.2.2",
-    "vitest": "^3.0.8"
+    "vite": "^6.4.4",
+    "vitest": "^4.1.12"
   }
 }

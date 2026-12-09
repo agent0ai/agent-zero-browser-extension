@@ -1715,6 +1715,7 @@ describe("leased browser runtime", () => {
 
   it("rejects unsupported action capabilities and unknown finalization disposition identities", async () => {
     const snapshot = await addLease(snapshotFixture(), { byte: 12, providerTabId: 8, origin: "created" });
+    snapshot.session.connection.negotiatedActions = BROWSER_RUNTIME_ACTIONS.filter((action) => action !== "upload_file");
     const handle = Object.keys(snapshot.session.leasesByHandle)[0];
     const store = new FakeRuntimeStore(snapshot);
     const runtime = new TestBrowserRuntime(store as unknown as RuntimeStore);

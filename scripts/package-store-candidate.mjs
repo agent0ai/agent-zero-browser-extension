@@ -5,6 +5,7 @@ import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileS
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fingerprint } from './build-local-delivery.mjs';
+import { archiveFiles } from './archive.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const productionIdentity = JSON.parse(readFileSync(join(root, 'src/production-identity.json'), 'utf8'));
@@ -47,8 +48,19 @@ export function inspectCandidate(directory) {
   assert(typeof manifest.description === 'string' && manifest.description.length <= 132);
   assert(/^\d+(?:\.\d+){0,3}$/.test(manifest.version));
   assert.equal(manifest.background?.type, 'module');
-  assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'contextMenus', 'debugger', 'nativeMessaging', 'scripting', 'sidePanel', 'storage', 'tabGroups', 'tabs']);
-  assert.deepEqual(manifest.host_permissions, ['http://*/*', 'https://*/*']);
+  assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'scripting', 'sidePanel', 'storage']);
+  assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual(manifest.optional_host_permissions, ['http://*/*', 'https://*/*']);
+  assert.equal(manifest.incognito, 'not_allowed');
+  assert.equal(manifest.externally_connectable, undefined);
+  const [pageRuntime] = manifest.web_accessible_resources ?? [];
+  assert.equal(manifest.web_accessible_resources?.length, 1, 'Only the packaged page runtime may be imported');
+  assert.deepEqual(pageRuntime.matches, ['http://*/*', 'https://*/*']);
+  const resources = [...pageRuntime.resources].sort();
+  assert.equal(resources.length, 2);
+  assert.match(resources[0], /^assets\/chrome-contract-[A-Za-z0-9_-]+\.js$/);
+  assert.match(resources[1], /^assets\/tab-page\.ts-[A-Za-z0-9_-]+\.js$/);
+  assert(resources.every(path => files.includes(path)), 'Missing packaged page runtime');
   for (const reference of [manifest.background.service_worker, manifest.options_page,
     manifest.side_panel?.default_path, ...Object.values(manifest.icons ?? {}),
     ...Object.values(manifest.action?.default_icon ?? {}),
@@ -77,16 +89,14 @@ export function packageCandidate(output) {
   const inspected = inspectCandidate(candidate);
   const name = `agent-zero-chrome-bridge-${inspected.manifest.version}-store-candidate.zip`;
   const archive = join(output, name);
-  execFileSync('zip', ['-X', '-q', archive, ...inspected.files], { cwd: candidate, timeout: 30_000 });
-  const entries = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8', timeout: 30_000 }).trim().split('\n').sort();
-  assert.deepEqual(entries, [...inspected.files].sort(), 'ZIP contents differ from inspected package');
+  archiveFiles(archive, candidate, inspected.files);
   const sha256 = digest(readFileSync(archive));
   writeFileSync(join(output, 'BUILD.json'), JSON.stringify({
     contract: 'a0.browser-bridge.store-candidate.v1', version: inspected.manifest.version,
     submitted: false, production_ready: false, source_sha256: before,
     archive: name, archive_sha256: sha256, files: inspected.hashes,
     extension_id: productionIdentity.extension_id, store_status: productionIdentity.store_status,
-    remaining: ['signed_companion_release', 'runtime_acceptance', 'store_review_and_listing_assets'],
+    remaining: ['runtime_acceptance', 'store_review_and_listing_assets'],
   }, null, 2) + '\n', { flag: 'wx' });
   writeFileSync(join(output, 'SHA256SUMS'), `${sha256}  ${name}\n`, { flag: 'wx' });
   console.log(JSON.stringify({ archive, sha256, submitted: false, production_ready: false }));

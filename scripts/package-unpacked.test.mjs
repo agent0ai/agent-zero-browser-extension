@@ -6,14 +6,14 @@ import { join } from 'node:path';
 import { packageUnpacked } from './package-unpacked.mjs';
 import { renderGuide } from './unpacked-guide.mjs';
 
-test('offline guide explains all platforms and never implies unavailable native installers are ready', () => {
+test('offline guide explains direct sign-in and local or remote instance URLs', () => {
   const html = renderGuide();
   for (const text of ['macOS', 'Windows', 'Linux', 'Docker', 'Load unpacked', 'manifest.json',
-    'default', 'All websites', 'not released yet', 'Do not remove the extension', 'no-referrer']) assert(html.includes(text));
+    'Connect', 'HTTPS', 'Sign in', 'Open in tab', 'no-referrer']) assert(html.includes(text));
   assert(!/fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie/.test(html));
   assert(!/<script[^>]+src=["']https?:/.test(html));
   assert(!/<(?:img|link)[^>]+(?:src|href)=["']https?:/.test(html));
-  assert(html.includes('Copy this address manually:'));
+  assert(!/companion|pairing code|native messaging/i.test(html));
 });
 
 test('direct package refuses relative paths and never replaces an existing output', t => {

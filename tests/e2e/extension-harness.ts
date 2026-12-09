@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -37,7 +37,7 @@ function browserUnavailableReason(error: unknown): string | undefined {
   return undefined;
 }
 
-export async function launchBuiltExtension(): Promise<ExtensionLaunch> {
+export async function launchBuiltExtension(testOnlyHostPermission?: string | string[]): Promise<ExtensionLaunch> {
   for (const file of requiredBuildFiles) {
     if (!existsSync(path.join(extensionDirectory, file))) {
       throw new Error(`Missing dist/${file}; run \`npm run build\` before the extension smoke test.`);
@@ -45,15 +45,23 @@ export async function launchBuiltExtension(): Promise<ExtensionLaunch> {
   }
 
   const userDataDirectory = await mkdtemp(path.join(tmpdir(), "a0-extension-e2e-"));
+  const testPackage = testOnlyHostPermission ? path.join(userDataDirectory, "test-package") : extensionDirectory;
   const headless = process.env.A0_EXTENSION_E2E_HEADLESS !== "0";
   let context: BrowserContext | undefined;
   try {
+    if (testOnlyHostPermission) {
+      await cp(extensionDirectory, testPackage, { recursive: true });
+      const manifestFile = path.join(testPackage, "manifest.json");
+      const manifest = JSON.parse(await readFile(manifestFile, "utf8"));
+      manifest.host_permissions = [testOnlyHostPermission].flat();
+      await writeFile(manifestFile, JSON.stringify(manifest));
+    }
     context = await chromium.launchPersistentContext(userDataDirectory, {
       channel: "chromium",
       headless,
       args: [
-        `--disable-extensions-except=${extensionDirectory}`,
-        `--load-extension=${extensionDirectory}`,
+        `--disable-extensions-except=${testPackage}`,
+        `--load-extension=${testPackage}`,
       ],
     });
   } catch (error) {
