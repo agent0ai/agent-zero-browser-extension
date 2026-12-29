@@ -9,7 +9,7 @@ const productionIdentity = JSON.parse(readFileSync(new URL('../src/production-id
 function fixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'a0-store-package-test-'));
   t.after(() => rmSync(root, { recursive: true }));
-  for (const name of ['assets', 'fonts', 'icons']) mkdirSync(join(root, name));
+  for (const name of ['assets', 'fonts', 'icons', 'licenses']) mkdirSync(join(root, name));
   const manifest = { manifest_version: 3, name: 'Agent Zero Chrome Bridge', version: '0.1.0',
     key: productionIdentity.manifest_public_key,
     minimum_chrome_version: '120', description: 'Browser assistance.',
@@ -25,7 +25,7 @@ function fixture(t) {
     icons: { '16': 'icons/icon16.png', '48': 'icons/icon48.png', '128': 'icons/icon128.png' } };
   writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest));
   for (const name of ['service-worker-loader.js', 'options.html', 'sidepanel.html',
-    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt',
+    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt', 'licenses/preact-LICENSE.txt',
     ...manifest.web_accessible_resources[0].resources]) writeFileSync(join(root, name), 'test-only');
   for (const size of [16, 48, 128]) {
     const header = Buffer.alloc(33);
@@ -56,7 +56,7 @@ test('fingerprints exact source bytes and rejects symbolic links', t => {
 
 test('candidate package inventories exact allowed files and rejects the development key', t => {
   const { root, manifest } = fixture(t);
-  assert.equal(inspectCandidate(root).hashes.length, 11);
+  assert.equal(inspectCandidate(root).hashes.length, 12);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({ ...manifest, key: 'development' }));
   assert.throws(() => inspectCandidate(root), /verified production public key/);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({ ...manifest, key: undefined }));

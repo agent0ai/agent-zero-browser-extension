@@ -37,3 +37,5 @@ the `extension-v0.1.1-prestore` tag.
 
 Run `npm test`, `npx tsc --noEmit`, and `npm run build`. Follow
 [RELEASING.md](RELEASING.md) for the live Chromium test and ZIP validation.
+Keep [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md) and [docs/PRIVACY.md](docs/PRIVACY.md)
+true to the manifest and to what the extension reads and sends.

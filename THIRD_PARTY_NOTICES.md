@@ -28,6 +28,7 @@ claim that they were generated or are covered by the font licenses.
 
 ## JavaScript dependencies
 
-The lockfile records the exact dependency graph. Packages retain their own
-licenses. A reviewed dependency notice inventory and SBOM must accompany the
-production release; neither is implied complete by this short asset record.
+The package bundles one runtime dependency, [Preact](https://github.com/preactjs/preact)
+(MIT, copyright 2015-present Jason Miller). Its license text ships in the
+package as `licenses/preact-LICENSE.txt`. Build and test tools are not
+distributed. The lockfile records the exact dependency graph.
