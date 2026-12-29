@@ -4,13 +4,29 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fingerprint } from './build-local-delivery.mjs';
 import { archiveFiles } from './archive.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const productionIdentity = JSON.parse(readFileSync(join(root, 'src/production-identity.json'), 'utf8'));
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const inputs = ['package.json', 'package-lock.json', 'vite.config.ts', 'src', 'public', 'options.html', 'sidepanel.html'];
+
+export function fingerprint(root, names) {
+  const entries = [];
+  function visit(relative) {
+    const path = join(root, relative);
+    const info = lstatSync(path);
+    assert(!info.isSymbolicLink(), `Source links are not packaged: ${relative}`);
+    if (info.isDirectory()) {
+      for (const name of readdirSync(path).sort()) visit(join(relative, name));
+    } else {
+      assert(info.isFile(), `Not a regular source file: ${relative}`);
+      entries.push([relative, digest(readFileSync(path))]);
+    }
+  }
+  for (const name of names) visit(name);
+  return digest(JSON.stringify(entries));
+}
 
 // This validates packaging, not publisher ownership, platform signing or runtime readiness.
 export function inspectCandidate(directory) {
@@ -27,7 +43,7 @@ export function inspectCandidate(directory) {
         visit(path);
       } else {
         assert(info.isFile() && info.nlink === 1 && info.size <= 10 * 1024 * 1024, 'Invalid package file');
-        assert(/^(manifest\.json|(?:options|sidepanel)\.html|service-worker-loader\.js|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|icons\/icon(?:16|48|128)\.png|fonts\/(?:rubik|roboto-mono)-(?:variable\.ttf|OFL\.txt))$/.test(path), 'Unexpected packaged content');
+        assert(/^(manifest\.json|(?:options|sidepanel)\.html|service-worker-loader\.js|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|icons\/icon(?:16|48|128)\.png|fonts\/rubik-(?:variable\.ttf|OFL\.txt))$/.test(path), 'Unexpected packaged content');
         files.push(path);
       }
     }
@@ -64,8 +80,7 @@ export function inspectCandidate(directory) {
   for (const reference of [manifest.background.service_worker, manifest.options_page,
     manifest.side_panel?.default_path, ...Object.values(manifest.icons ?? {}),
     ...Object.values(manifest.action?.default_icon ?? {}),
-    'fonts/rubik-variable.ttf', 'fonts/roboto-mono-variable.ttf',
-    'fonts/rubik-OFL.txt', 'fonts/roboto-mono-OFL.txt']) {
+    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt']) {
     assert(files.includes(reference), 'Missing manifest or licensed-font asset');
   }
   for (const size of [16, 48, 128]) {

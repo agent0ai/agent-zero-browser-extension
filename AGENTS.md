@@ -7,10 +7,8 @@ connected instance's UI, and both extension pages share the connection surface
 in `src/instance/`. Agent Zero owns authentication, sessions, chat execution,
 tool permissions, and any runtime connectivity provided by Core and Launcher.
 
-The prior companion architecture is recorded in `planning/` and
-`docs/PROTOCOL-COMPATIBILITY.md`. Its source and contract tests remain available
-for maintenance of the earlier release. The active entry points and release
-package use the direct instance flow.
+The earlier companion architecture, with its source and plans, is preserved at
+the `extension-v0.1.1-prestore` tag.
 
 ## Connection and privacy
 

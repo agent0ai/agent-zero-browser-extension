@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync, symlinkSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { inspectCandidate } from './package-store-candidate.mjs';
+import { fingerprint, inspectCandidate } from './package-store-candidate.mjs';
 const productionIdentity = JSON.parse(readFileSync(new URL('../src/production-identity.json', import.meta.url), 'utf8'));
 
 function fixture(t) {
@@ -25,8 +25,7 @@ function fixture(t) {
     icons: { '16': 'icons/icon16.png', '48': 'icons/icon48.png', '128': 'icons/icon128.png' } };
   writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest));
   for (const name of ['service-worker-loader.js', 'options.html', 'sidepanel.html',
-    'fonts/rubik-variable.ttf', 'fonts/roboto-mono-variable.ttf',
-    'fonts/rubik-OFL.txt', 'fonts/roboto-mono-OFL.txt',
+    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt',
     ...manifest.web_accessible_resources[0].resources]) writeFileSync(join(root, name), 'test-only');
   for (const size of [16, 48, 128]) {
     const header = Buffer.alloc(33);
@@ -38,9 +37,26 @@ function fixture(t) {
   return { root, manifest };
 }
 
+test('fingerprints exact source bytes and rejects symbolic links', t => {
+  const root = mkdtempSync(join(tmpdir(), 'a0-package-test-'));
+  t.after(() => rmSync(root, { recursive: true }));
+  writeFileSync(join(root, 'source'), 'first');
+  const first = fingerprint(root, ['source']);
+  assert.equal(first, fingerprint(root, ['source']));
+  writeFileSync(join(root, 'source'), 'second');
+  assert.notEqual(first, fingerprint(root, ['source']));
+  try {
+    symlinkSync('source', join(root, 'link'));
+  } catch (error) {
+    if (error.code === 'EPERM' && process.platform === 'win32') return;
+    throw error;
+  }
+  assert.throws(() => fingerprint(root, ['link']), /links are not packaged/);
+});
+
 test('candidate package inventories exact allowed files and rejects the development key', t => {
   const { root, manifest } = fixture(t);
-  assert.equal(inspectCandidate(root).hashes.length, 13);
+  assert.equal(inspectCandidate(root).hashes.length, 11);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({ ...manifest, key: 'development' }));
   assert.throws(() => inspectCandidate(root), /verified production public key/);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({ ...manifest, key: undefined }));

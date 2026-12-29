@@ -1,8 +1,6 @@
-import type { CursorPoint } from "./cursor";
-
 const MAX_REFERENCES = 512;
-const DEFAULT_MAX_NODES = 128;
-const DEFAULT_MAX_TEXT_CHARS = 24_000;
+const MAX_NODES = 128;
+const MAX_TEXT_CHARS = 24_000;
 const MAX_NODE_NAME_CHARS = 240;
 const MAX_SCANNED_CANDIDATES = 1_024;
 const SEMANTIC_CANDIDATE_SELECTOR = [
@@ -24,7 +22,7 @@ export type ElementReferenceResult =
   | { ok: false; code: "STALE_ELEMENT_REFERENCE" };
 
 export type VisiblePointResult =
-  | { ok: true; point: CursorPoint }
+  | { ok: true; point: { x: number; y: number } }
   | { ok: false; code: "TARGET_NOT_VISIBLE" };
 
 export type SemanticNode = {
@@ -38,12 +36,6 @@ export type SemanticSnapshot = {
   text: string;
   nodes: SemanticNode[];
   truncated: boolean;
-};
-
-export type SemanticInspectionOptions = {
-  maxNodes?: number;
-  maxTextChars?: number;
-  yieldControl?: () => Promise<void>;
 };
 
 const safeEpochPrefix = (documentEpoch: string): string =>
@@ -159,30 +151,15 @@ const isSemanticallyVisible = (element: Element): boolean => {
   return Number.isFinite(rect.width) && Number.isFinite(rect.height) && rect.width > 0 && rect.height > 0;
 };
 
-const defaultYieldControl = async (): Promise<void> => {
-  await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
-  const scheduler = (globalThis as typeof globalThis & {
-    scheduler?: { yield?: () => Promise<void> };
-  }).scheduler;
-  if (scheduler?.yield) await scheduler.yield();
-};
-
-export async function inspectSemanticDocument(
+export function inspectSemanticDocument(
   ownerDocument: Document,
   references: ElementReferenceRegistry,
-  options: SemanticInspectionOptions = {},
-): Promise<SemanticSnapshot> {
-  const maxNodes = Math.min(DEFAULT_MAX_NODES, Math.max(1, options.maxNodes ?? DEFAULT_MAX_NODES));
-  const maxTextChars = Math.min(
-    DEFAULT_MAX_TEXT_CHARS,
-    Math.max(1, options.maxTextChars ?? DEFAULT_MAX_TEXT_CHARS),
-  );
-  const yieldControl = options.yieldControl ?? defaultYieldControl;
+): SemanticSnapshot {
   const candidates = Array.from(ownerDocument.querySelectorAll(SEMANTIC_CANDIDATE_SELECTOR));
   const nodes: SemanticNode[] = [];
   const scanLimit = Math.min(candidates.length, MAX_SCANNED_CANDIDATES);
 
-  for (let index = 0; index < scanLimit && nodes.length < maxNodes; index += 1) {
+  for (let index = 0; index < scanLimit && nodes.length < MAX_NODES; index += 1) {
     const element = candidates[index];
     if (isSemanticallyVisible(element)) {
       nodes.push({
@@ -191,11 +168,10 @@ export async function inspectSemanticDocument(
         name: semanticName(element),
       });
     }
-    if ((index + 1) % 20 === 0) await yieldControl();
   }
 
   const rawText = ownerDocument.body?.innerText || "";
-  const text = rawText.slice(0, maxTextChars);
+  const text = rawText.slice(0, MAX_TEXT_CHARS);
   return {
     title: (ownerDocument.title || "").slice(0, 512),
     text,
@@ -203,7 +179,7 @@ export async function inspectSemanticDocument(
     truncated:
       rawText.length > text.length
       || candidates.length > scanLimit
-      || (nodes.length >= maxNodes && candidates.length > nodes.length),
+      || (nodes.length >= MAX_NODES && candidates.length > nodes.length),
   };
 }
 

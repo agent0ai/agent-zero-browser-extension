@@ -52,7 +52,7 @@ async function perform(message: Record<string, unknown>) {
   if (message.action === "content") {
     references.invalidate();
     references = new ElementReferenceRegistry("chrome", document);
-    const snapshot = await inspectSemanticDocument(document, references, { yieldControl: async () => undefined });
+    const snapshot = inspectSemanticDocument(document, references);
     const controls = snapshot.nodes.map(({ role, ref, name }) => `[${role} ${ref}] ${name}`);
     return { document: [snapshot.text, ...controls].join("\n") };
   }
