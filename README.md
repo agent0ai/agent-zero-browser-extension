@@ -13,8 +13,8 @@ your instance.
 
 For a local Docker or Launcher instance, use the Web UI address that opens in
 Chrome, such as `http://localhost:50080`. For remote instances, use HTTPS.
-The sidebar settings let you change or forget the saved address. **Open in
-tab** opens the same instance at full width.
+The gear button in the sidebar opens the settings, where you can change or
+forget the saved address.
 
 The extension embeds Core's Web UI. Core handles sign-in, session expiry,
 chat execution, its browser tools, and all existing tool permissions.

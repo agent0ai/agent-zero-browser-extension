@@ -27,8 +27,15 @@ the `extension-v0.1.1-prestore` tag.
   A Share click confirms the toolbar offer displayed in that panel. A newer
   offer invalidates the previous selection even when the titles match.
   Release updates remove inherited all-site grants from the companion package.
-- Keep the side-panel branding, fonts, colors, and focus treatment shared with
-  `src/ui/`. Reuse the instance's actual Web UI for chat and permissions.
+- Keep fonts, colors, buttons and focus treatment in `src/ui/theme.css`, in
+  step with Core's Web UI: its dark color tokens and `.button` in
+  `webui/css/buttons.css`. Set the page font on `body`, because Chrome gives
+  the body of an extension page its own system font. Reuse the instance's
+  actual Web UI for chat and permissions.
+- The side panel shows one bar above the Web UI: the offered or shared tab,
+  its Share or Stop control, and the settings gear. Settings hides the frame
+  without unloading it, so the chat and a shared tab continue and Stop
+  sharing stays in view.
 - Use the existing Chrome Web Store public key and keep the development build
   identity isolated. Match Chrome's declared permissions in the package
   inspector.

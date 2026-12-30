@@ -51,6 +51,22 @@ test("connects a clean extension to Agent Zero and reuses the authenticated Web 
     }
     await panel.screenshot({ path: testInfo.outputPath("web-ui.png") });
 
+    // The panel's buttons must render like Core's own .button (webui/css/buttons.css).
+    const look = ["height", "padding", "border", "border-radius", "background-color", "color",
+      "font-family", "font-size", "font-weight", "line-height", "min-height"];
+    const read = (button: Element, names: string[]) => names.map((name) => getComputedStyle(button).getPropertyValue(name));
+    await frame.locator("body").evaluate((body) => {
+      const probe = body.appendChild(document.createElement("button"));
+      probe.className = "button";
+      probe.textContent = "Back to Agent Zero";
+      probe.style.position = "fixed";
+    });
+    const core = await frame.locator("body > button.button").evaluate(read, look);
+    await panel.getByRole("button", { name: "Settings" }).click();
+    expect(await panel.getByRole("button", { name: "Back to Agent Zero" }).evaluate(read, look)).toEqual(core);
+    await panel.screenshot({ path: testInfo.outputPath("settings.png") });
+    await panel.getByRole("button", { name: "Back to Agent Zero" }).click();
+
     await panel.reload();
     await expect(panel.frameLocator("iframe").locator("#chat-input")).toBeVisible({ timeout: 20_000 });
     const options = await browser.context.newPage();
@@ -125,9 +141,16 @@ test("the authenticated Browser tool reads and acts only on the shared Chrome ta
     await panel.getByRole("button", { name: "Share this tab" }).click();
     await expect(panel.getByRole("button", { name: "Stop sharing" })).toBeVisible();
     await frame.locator("#chat-input").fill("CHROME_TAB_E2E Open Review details on the shared tab.");
-    await frame.locator("#send-button").click();
+    // Settings hides the Web UI without unloading it: the draft survives, and the
+    // agent keeps working on the shared tab while the frame is out of view.
+    await panel.getByRole("button", { name: "Settings" }).click();
+    await expect(panel.getByRole("heading", { name: "Instance settings" })).toBeVisible();
+    await expect(panel.locator("iframe")).toBeHidden();
+    await expect(panel.getByRole("button", { name: "Stop sharing" })).toBeVisible();
+    await frame.locator("#send-button").evaluate((button: HTMLElement) => button.click());
     await expect(target.getByText("CHROME_PAGE_DETAIL")).toBeVisible({ timeout: 15_000 });
     await expect(untouched.getByText("CHROME_PAGE_DETAIL")).toBeHidden();
+    await panel.getByRole("button", { name: "Back to Agent Zero" }).click();
     await expect(frame.getByText("CHROME_TAB_E2E_OK", { exact: true }).first()).toBeVisible({ timeout: 30_000 });
     await expect(frame.getByRole("button", { name: "Open Browser", exact: true })).toHaveCount(0);
     await panel.screenshot({ path: testInfo.outputPath("chrome-tab-shared.png") });

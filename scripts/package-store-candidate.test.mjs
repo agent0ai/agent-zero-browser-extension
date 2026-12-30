@@ -26,6 +26,7 @@ function fixture(t) {
   writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest));
   for (const name of ['service-worker-loader.js', 'options.html', 'sidepanel.html',
     'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt', 'licenses/preact-LICENSE.txt',
+    'licenses/material-symbols-LICENSE.txt',
     ...manifest.web_accessible_resources[0].resources]) writeFileSync(join(root, name), 'test-only');
   for (const size of [16, 48, 128]) {
     const header = Buffer.alloc(33);
@@ -56,7 +57,7 @@ test('fingerprints exact source bytes and rejects symbolic links', t => {
 
 test('candidate package inventories exact allowed files and rejects the development key', t => {
   const { root, manifest } = fixture(t);
-  assert.equal(inspectCandidate(root).hashes.length, 12);
+  assert.equal(inspectCandidate(root).hashes.length, 13);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({ ...manifest, key: 'development' }));
   assert.throws(() => inspectCandidate(root), /verified production public key/);
   writeFileSync(join(root, 'manifest.json'), JSON.stringify({ ...manifest, key: undefined }));

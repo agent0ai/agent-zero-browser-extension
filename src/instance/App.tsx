@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
-import { AgentZeroLogo } from "../ui/AgentZeroLogo";
 import {
   baseFromTab, hostAccess, instanceUrl, observeInstance, releaseUnusedAccess,
   removeInstance, savedInstance, saveInstance, verifyInstance,
 } from "./connection";
 import { useChromeTab } from "./useChromeTab";
 import "./styles.css";
+
+// Outline of the settings icon in Core's Material Symbols font, so the gear matches the Web UI.
+const SETTINGS_ICON = "M370 880 354 752Q341 747 329.5 740Q318 733 307 725L188 775L78 585L181 507Q180 500 180 493.5Q180 487 180 480Q180 473 180 466.5Q180 460 181 453L78 375L188 185L307 235Q318 227 330 220Q342 213 354 208L370 80H590L606 208Q619 213 630.5 220Q642 227 653 235L772 185L882 375L779 453Q780 460 780 466.5Q780 473 780 480Q780 487 780 493.5Q780 500 778 507L881 585L771 775L653 725Q642 733 630 740Q618 747 606 752L590 880ZM440 800H519L533 694Q564 686 590.5 670.5Q617 655 639 633L738 674L777 606L691 541Q696 527 698 511.5Q700 496 700 480Q700 464 698 448.5Q696 433 691 419L777 354L738 286L639 328Q617 305 590.5 289.5Q564 274 533 266L520 160H441L427 266Q396 274 369.5 289.5Q343 305 321 327L222 286L183 354L269 418Q264 433 262 448Q260 463 260 480Q260 496 262 511Q264 526 269 541L183 606L222 674L321 632Q343 655 369.5 670.5Q396 686 427 694ZM482 620Q540 620 581 579Q622 538 622 480Q622 422 581 381Q540 340 482 340Q423 340 382.5 381Q342 422 342 480Q342 538 382.5 579Q423 620 482 620Z";
 
 export function InstanceApp({ options = false }: { options?: boolean }) {
   const [instance, setInstance] = useState<URL>();
@@ -105,53 +107,43 @@ export function InstanceApp({ options = false }: { options?: boolean }) {
     }
   }
 
-  function openInTab() {
-    if (instance) void chrome.tabs.create({ url: instance.href }).catch(() => {
-      setError("Chrome couldn’t open the instance in a tab.");
-    });
-  }
-
-  const showingWebUi = ready && connected && instance && !editing && !options;
-  const chromeTab = useChromeTab(showingWebUi ? instance.origin : undefined);
-  return <div class={`instance-shell${showingWebUi ? " has-web-ui" : ""}`}>
-    <header class="instance-header">
-      <div class="instance-brand"><AgentZeroLogo /><strong>Agent Zero</strong></div>
-      {showingWebUi && <nav aria-label="Instance controls">
-        <button type="button" class="quiet-button" onClick={openInTab}>Open in tab</button>
-        <button type="button" class="quiet-button" onClick={() => {
+  const panel = ready && connected && instance && !options;
+  const chromeTab = useChromeTab(panel ? instance.origin : undefined);
+  const tab = chromeTab.coreReady ? chromeTab.shared ?? chromeTab.candidate : undefined;
+  return <div class="instance-shell">
+    {panel && <header class="instance-bar">
+      <div class="instance-tab-label" title={tab?.title}>
+        <strong>{tab?.title ?? instance.host}</strong>
+        <span>{chromeTab.shared
+          ? (chromeTab.attached ? "Connected to Agent Zero" : "Ready for Agent Zero")
+          : tab ? "Chrome tab" : chromeTab.coreReady && "Click the toolbar icon on a tab to share it"}</span>
+      </div>
+      {tab && <button type="button" class="button"
+        onClick={() => chromeTab.choose(chromeTab.shared ? "revoke" : "share")}>
+        {chromeTab.shared ? "Stop sharing" : "Share this tab"}</button>}
+      <button type="button" class="button icon-button" title="Settings" aria-label="Settings"
+        aria-expanded={editing} onClick={() => {
           setAddress(instance.href);
           setError("");
-          setEditing(true);
-        }}>Settings</button>
-      </nav>}
-    </header>
+          setEditing(!editing);
+        }}>
+        <svg viewBox="0 0 960 960" fill="currentColor" aria-hidden="true"><path d={SETTINGS_ICON} /></svg>
+      </button>
+      {chromeTab.error && <p class="instance-error" role="alert">{chromeTab.error}</p>}
+    </header>}
+    {/* Settings hides the Web UI instead of unloading it, so the chat and the shared tab survive. */}
+    {panel && <iframe
+      key={instance.href}
+      ref={chromeTab.frame}
+      hidden={editing}
+      title={`Agent Zero at ${instance.host}`}
+      src={instance.href}
+      referrerPolicy="no-referrer"
+      sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
+      allow="clipboard-write; microphone; fullscreen"
+    />}
     {!ready ? <main class="instance-card" aria-busy="true"><p role="status">Loading Agent Zero…</p></main>
-      : showingWebUi ? <main class="instance-web-ui">
-        {error && <p class="instance-error" role="alert">{error}</p>}
-        {chromeTab.coreReady && (chromeTab.candidate || chromeTab.shared || chromeTab.error) &&
-          <div class="instance-tab-share">
-            <div class="instance-tab-label">
-              <strong>{chromeTab.shared?.title || chromeTab.candidate?.title}</strong>
-              <span>{chromeTab.shared
-                ? (chromeTab.attached ? "Connected to Agent Zero" : "Shared for Chrome Browser mode")
-                : "Chrome tab"}</span>
-            </div>
-            {chromeTab.shared && <button type="button" class="quiet-button"
-              onClick={() => chromeTab.choose("revoke")}>Stop sharing</button>}
-            {!chromeTab.shared && chromeTab.candidate && <button type="button" class="quiet-button"
-              onClick={() => chromeTab.choose("share")}>Share this tab</button>}
-            {chromeTab.error && <p class="instance-error" role="alert">{chromeTab.error}</p>}
-          </div>}
-        <iframe
-          key={instance.href}
-          ref={chromeTab.frame}
-          title={`Agent Zero at ${instance.host}`}
-          src={instance.href}
-          referrerPolicy="no-referrer"
-          sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"
-          allow="clipboard-write; microphone; fullscreen"
-        />
-      </main> : <main class="instance-card">
+      : (!panel || editing) && <main class="instance-card">
         <h1>{connected ? "Instance settings" : "Connect to Agent Zero"}</h1>
         {connected
           ? <p class="instance-description">Saved instance <strong>{instance?.host}</strong></p>
@@ -168,15 +160,14 @@ export function InstanceApp({ options = false }: { options?: boolean }) {
             }} />
           {error && <p class="instance-error" role="alert">{error}</p>}
           <div class="instance-actions">
-            <button type="submit" class="primary-button" disabled={busy}>{busy ? "Working…" : "Connect"}</button>
-            {!connected && currentTab && <button type="button" class="quiet-button" disabled={busy}
+            <button type="submit" class="button confirm" disabled={busy}>{busy ? "Working…" : "Connect"}</button>
+            {!connected && currentTab && <button type="button" class="button" disabled={busy}
               onClick={() => { setAddress(currentTab); void connect(currentTab); }}>Use current tab</button>}
-            {connected && !options && <button type="button" class="quiet-button" disabled={busy}
+            {panel && <button type="button" class="button" disabled={busy}
               onClick={() => { setError(""); setEditing(false); }}>Back to Agent Zero</button>}
-            {options && connected && <button type="button" class="quiet-button" disabled={busy} onClick={openInTab}>Open in tab</button>}
           </div>
         </form>
-        {instance && <button type="button" class="quiet-button is-danger instance-forget" disabled={busy}
+        {instance && <button type="button" class="button cancel instance-forget" disabled={busy}
           onClick={() => void disconnect()}>Forget instance</button>}
       </main>}
   </div>;

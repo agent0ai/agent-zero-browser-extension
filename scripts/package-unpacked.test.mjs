@@ -9,7 +9,7 @@ import { renderGuide } from './unpacked-guide.mjs';
 test('offline guide explains direct sign-in and local or remote instance URLs', () => {
   const html = renderGuide();
   for (const text of ['macOS', 'Windows', 'Linux', 'Docker', 'Load unpacked', 'manifest.json',
-    'Connect', 'HTTPS', 'Sign in', 'Open in tab', 'no-referrer']) assert(html.includes(text));
+    'Connect', 'HTTPS', 'Sign in', 'gear button', 'no-referrer']) assert(html.includes(text));
   assert(!/fetch\(|XMLHttpRequest|localStorage|sessionStorage|document\.cookie/.test(html));
   assert(!/<script[^>]+src=["']https?:/.test(html));
   assert(!/<(?:img|link)[^>]+(?:src|href)=["']https?:/.test(html));

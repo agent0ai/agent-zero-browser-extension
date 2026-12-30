@@ -20,7 +20,7 @@ access to load the instance with its existing session.
   proxy, such as `https://a0.example.com/agent-zero/`.
 - Enter your usual username and password on the Agent Zero sign-in screen if it
   appears. Your instance verifies the credentials and owns the session.
-- Use **Settings** in the sidebar to switch or forget the saved instance.
+- Use the gear button in the sidebar to switch or forget the saved instance.
   Forgetting removes the saved address and the extension's host access. Use
   Agent Zero's own **Sign out** action to end the Web UI session.
 
@@ -37,5 +37,6 @@ sharing** or close the sidebar to end it. For another site, open it in Chrome
 and share the tab again. Your instance must support the Chrome side panel
 runtime for the share control to appear.
 
-If you use a reverse proxy that blocks framing, **Open in tab** opens the
-instance directly. Frame access is set by the instance or its administrator.
+If a reverse proxy blocks framing, the sidebar stays empty. Open the instance
+address in a normal tab instead. Frame access is set by the instance or its
+administrator.

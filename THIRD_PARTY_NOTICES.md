@@ -19,6 +19,14 @@ rather than an unverified upstream version or commit, identifies this copy.
 Copyright 2015 The Rubik Project Authors. See the complete license text in
 `public/fonts/rubik-OFL.txt`.
 
+## Settings icon
+
+The gear outline in `src/instance/App.tsx` is the `settings` glyph of Google's
+Material Symbols, read from the icon font bundled with Agent Zero's Web UI
+(`webui/vendor/google`), so the gear matches the one in the Web UI. Material
+Symbols are licensed under the Apache License 2.0. Its text ships in the
+package as `licenses/material-symbols-LICENSE.txt`.
+
 ## Existing icons
 
 The three PNGs in `public/icons` are pre-existing workspace assets preserved

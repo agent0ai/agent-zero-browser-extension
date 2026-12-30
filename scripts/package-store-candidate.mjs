@@ -43,7 +43,7 @@ export function inspectCandidate(directory) {
         visit(path);
       } else {
         assert(info.isFile() && info.nlink === 1 && info.size <= 10 * 1024 * 1024, 'Invalid package file');
-        assert(/^(manifest\.json|(?:options|sidepanel)\.html|service-worker-loader\.js|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|icons\/icon(?:16|48|128)\.png|fonts\/rubik-(?:variable\.ttf|OFL\.txt)|licenses\/preact-LICENSE\.txt)$/.test(path), 'Unexpected packaged content');
+        assert(/^(manifest\.json|(?:options|sidepanel)\.html|service-worker-loader\.js|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|icons\/icon(?:16|48|128)\.png|fonts\/rubik-(?:variable\.ttf|OFL\.txt)|licenses\/(?:preact|material-symbols)-LICENSE\.txt)$/.test(path), 'Unexpected packaged content');
         files.push(path);
       }
     }
@@ -80,7 +80,8 @@ export function inspectCandidate(directory) {
   for (const reference of [manifest.background.service_worker, manifest.options_page,
     manifest.side_panel?.default_path, ...Object.values(manifest.icons ?? {}),
     ...Object.values(manifest.action?.default_icon ?? {}),
-    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt', 'licenses/preact-LICENSE.txt']) {
+    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt', 'licenses/preact-LICENSE.txt',
+    'licenses/material-symbols-LICENSE.txt']) {
     assert(files.includes(reference), 'Missing manifest, font or license file');
   }
   for (const size of [16, 48, 128]) {

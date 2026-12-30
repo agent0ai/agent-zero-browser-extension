@@ -43,8 +43,8 @@ your Agent Zero instance, and the AI providers it is set up with, to receive.
 
 - **Stop sharing**, closing the side panel, closing the tab or leaving the site
   ends access to a shared tab.
-- **Settings**, then **Forget instance** removes the saved address and Chrome's
-  access to that host.
+- The gear button, then **Forget instance** removes the saved address and
+  Chrome's access to that host.
 - Removing the extension deletes what it stored. Data already held by your
   Agent Zero instance stays there.
 

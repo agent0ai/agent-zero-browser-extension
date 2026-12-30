@@ -31,6 +31,6 @@ ol{padding-left:24px}li{padding-block:3px}code{background:#242424;padding:3px 5p
 <li>Select <strong>Share this tab</strong>, then ask Agent Zero to use it in chat.</li></ol>
 <p>Share one site at a time. Select <strong>Stop sharing</strong> or close the sidebar to end access. Your instance must support the Chrome side panel runtime.</p></section>
 <section><h2>Manage your connection</h2>
-<p>Use <strong>Settings</strong> to change or forget the saved address. Use <strong>Open in tab</strong> for a full-width view or when a reverse proxy blocks the embedded view.</p></section>
+<p>Use the gear button in the sidebar to change or forget the saved address. If a reverse proxy blocks the embedded view, open the instance address in a normal tab.</p></section>
 </main></body></html>`;
 }
