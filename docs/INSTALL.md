@@ -2,7 +2,10 @@
 
 ## Install the extension
 
-For direct test installation, extract the ZIP to a folder you can keep. Open
+Until the Chrome Web Store listing is live, download the unpacked ZIP for
+version 0.3.0 or newer from this repository's
+[Releases](https://github.com/agent0ai/agent-zero-browser-extension/releases)
+page and extract it to a folder you can keep. Open
 `chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
 Choose the `extension` folder containing `manifest.json`. Pin **Agent Zero**
 using Chrome's extensions menu if you want it visible in your toolbar.
