@@ -14,8 +14,6 @@ dist-development/
 coverage/
 playwright/.auth/
 artifacts/
-.impeccable/review/
-.impeccable/config.local.json
 playwright-report/
 test-results/
 .DS_Store

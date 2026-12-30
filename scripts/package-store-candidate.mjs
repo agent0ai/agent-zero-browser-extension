@@ -4,12 +4,29 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fingerprint } from './build-local-delivery.mjs';
+import { archiveFiles } from './archive.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const productionIdentity = JSON.parse(readFileSync(join(root, 'src/production-identity.json'), 'utf8'));
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const inputs = ['package.json', 'package-lock.json', 'vite.config.ts', 'src', 'public', 'options.html', 'sidepanel.html'];
+
+export function fingerprint(root, names) {
+  const entries = [];
+  function visit(relative) {
+    const path = join(root, relative);
+    const info = lstatSync(path);
+    assert(!info.isSymbolicLink(), `Source links are not packaged: ${relative}`);
+    if (info.isDirectory()) {
+      for (const name of readdirSync(path).sort()) visit(join(relative, name));
+    } else {
+      assert(info.isFile(), `Not a regular source file: ${relative}`);
+      entries.push([relative, digest(readFileSync(path))]);
+    }
+  }
+  for (const name of names) visit(name);
+  return digest(JSON.stringify(entries));
+}
 
 // This validates packaging, not publisher ownership, platform signing or runtime readiness.
 export function inspectCandidate(directory) {
@@ -22,11 +39,11 @@ export function inspectCandidate(directory) {
       const info = lstatSync(join(directory, path));
       assert(!info.isSymbolicLink(), 'Package symlinks are forbidden');
       if (info.isDirectory()) {
-        assert(['assets', 'fonts', 'icons'].includes(path), 'Unexpected package directory');
+        assert(['assets', 'fonts', 'icons', 'licenses'].includes(path), 'Unexpected package directory');
         visit(path);
       } else {
         assert(info.isFile() && info.nlink === 1 && info.size <= 10 * 1024 * 1024, 'Invalid package file');
-        assert(/^(manifest\.json|(?:options|sidepanel)\.html|service-worker-loader\.js|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|icons\/icon(?:16|48|128)\.png|fonts\/(?:rubik|roboto-mono)-(?:variable\.ttf|OFL\.txt))$/.test(path), 'Unexpected packaged content');
+        assert(/^(manifest\.json|(?:options|sidepanel)\.html|service-worker-loader\.js|assets\/[A-Za-z0-9_.-]+\.(?:js|css)|icons\/icon(?:16|48|128)\.png|fonts\/rubik-(?:variable\.ttf|OFL\.txt)|licenses\/(?:preact|material-symbols)-LICENSE\.txt)$/.test(path), 'Unexpected packaged content');
         files.push(path);
       }
     }
@@ -47,14 +64,25 @@ export function inspectCandidate(directory) {
   assert(typeof manifest.description === 'string' && manifest.description.length <= 132);
   assert(/^\d+(?:\.\d+){0,3}$/.test(manifest.version));
   assert.equal(manifest.background?.type, 'module');
-  assert.deepEqual([...manifest.permissions].sort(), ['alarms', 'contextMenus', 'debugger', 'nativeMessaging', 'scripting', 'sidePanel', 'storage', 'tabGroups', 'tabs']);
-  assert.deepEqual(manifest.host_permissions, ['http://*/*', 'https://*/*']);
+  assert.deepEqual([...manifest.permissions].sort(), ['activeTab', 'scripting', 'sidePanel', 'storage']);
+  assert.equal(manifest.host_permissions, undefined);
+  assert.deepEqual(manifest.optional_host_permissions, ['http://*/*', 'https://*/*']);
+  assert.equal(manifest.incognito, 'not_allowed');
+  assert.equal(manifest.externally_connectable, undefined);
+  const [pageRuntime] = manifest.web_accessible_resources ?? [];
+  assert.equal(manifest.web_accessible_resources?.length, 1, 'Only the packaged page runtime may be imported');
+  assert.deepEqual(pageRuntime.matches, ['http://*/*', 'https://*/*']);
+  const resources = [...pageRuntime.resources].sort();
+  assert.equal(resources.length, 2);
+  assert.match(resources[0], /^assets\/chrome-contract-[A-Za-z0-9_-]+\.js$/);
+  assert.match(resources[1], /^assets\/tab-page\.ts-[A-Za-z0-9_-]+\.js$/);
+  assert(resources.every(path => files.includes(path)), 'Missing packaged page runtime');
   for (const reference of [manifest.background.service_worker, manifest.options_page,
     manifest.side_panel?.default_path, ...Object.values(manifest.icons ?? {}),
     ...Object.values(manifest.action?.default_icon ?? {}),
-    'fonts/rubik-variable.ttf', 'fonts/roboto-mono-variable.ttf',
-    'fonts/rubik-OFL.txt', 'fonts/roboto-mono-OFL.txt']) {
-    assert(files.includes(reference), 'Missing manifest or licensed-font asset');
+    'fonts/rubik-variable.ttf', 'fonts/rubik-OFL.txt', 'licenses/preact-LICENSE.txt',
+    'licenses/material-symbols-LICENSE.txt']) {
+    assert(files.includes(reference), 'Missing manifest, font or license file');
   }
   for (const size of [16, 48, 128]) {
     const png = readFileSync(join(directory, `icons/icon${size}.png`));
@@ -77,16 +105,14 @@ export function packageCandidate(output) {
   const inspected = inspectCandidate(candidate);
   const name = `agent-zero-chrome-bridge-${inspected.manifest.version}-store-candidate.zip`;
   const archive = join(output, name);
-  execFileSync('zip', ['-X', '-q', archive, ...inspected.files], { cwd: candidate, timeout: 30_000 });
-  const entries = execFileSync('unzip', ['-Z1', archive], { encoding: 'utf8', timeout: 30_000 }).trim().split('\n').sort();
-  assert.deepEqual(entries, [...inspected.files].sort(), 'ZIP contents differ from inspected package');
+  archiveFiles(archive, candidate, inspected.files);
   const sha256 = digest(readFileSync(archive));
   writeFileSync(join(output, 'BUILD.json'), JSON.stringify({
     contract: 'a0.browser-bridge.store-candidate.v1', version: inspected.manifest.version,
     submitted: false, production_ready: false, source_sha256: before,
     archive: name, archive_sha256: sha256, files: inspected.hashes,
     extension_id: productionIdentity.extension_id, store_status: productionIdentity.store_status,
-    remaining: ['signed_companion_release', 'runtime_acceptance', 'store_review_and_listing_assets'],
+    remaining: ['runtime_acceptance', 'store_review_and_listing_assets'],
   }, null, 2) + '\n', { flag: 'wx' });
   writeFileSync(join(output, 'SHA256SUMS'), `${sha256}  ${name}\n`, { flag: 'wx' });
   console.log(JSON.stringify({ archive, sha256, submitted: false, production_ready: false }));

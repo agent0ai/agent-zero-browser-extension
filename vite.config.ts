@@ -7,10 +7,9 @@ import { buildChannelForMode } from "./src/build-channel";
 
 export default defineConfig(({ mode }) => ({
   plugins: [preact(), crx({ manifest: createManifest(mode) })],
-  define: { __A0_LOCAL_DEVELOPMENT__: mode === "local-development" },
   build: { outDir: buildChannelForMode(mode).outDir },
   test: {
-    exclude: ["tests/e2e/**", "node_modules/**", "dist/**", "dist-development/**"],
+    exclude: ["scripts/**", "tests/e2e/**", "node_modules/**", "dist/**", "dist-development/**"],
     globals: true,
   },
 }));

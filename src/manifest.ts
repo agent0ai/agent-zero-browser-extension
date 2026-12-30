@@ -9,22 +9,13 @@ export function createManifest(mode = "production") {
   minimum_chrome_version: "120",
   name: channel.extensionName,
   key: channel.development ? DEVELOPMENT_MANIFEST_KEY : productionIdentity.manifest_public_key,
-  version: "0.1.1",
-  description: "Agent Zero side panel and user-visible browser task runtime.",
-  permissions: [
-    "alarms",
-    "contextMenus",
-    "debugger",
-    "nativeMessaging",
-    "scripting",
-    "sidePanel",
-    "storage",
-    "tabGroups",
-    "tabs",
-  ],
-  host_permissions: ["http://*/*", "https://*/*"],
+  version: "0.3.0",
+  description: "Use your Agent Zero instance and its tools directly in the Chrome side panel.",
+  permissions: ["activeTab", "scripting", "sidePanel", "storage"],
+  optional_host_permissions: ["http://*/*", "https://*/*"],
+  incognito: "not_allowed",
   background: {
-    service_worker: "src/background/index.ts",
+    service_worker: "src/instance/worker.ts",
     type: "module",
   },
   icons: {
@@ -42,11 +33,6 @@ export function createManifest(mode = "production") {
   },
   side_panel: {
     default_path: "sidepanel.html",
-  },
-  commands: {
-    "open-agent-zero": {
-      description: "Open Agent Zero for the current tab",
-    },
   },
   options_page: "options.html",
   });
