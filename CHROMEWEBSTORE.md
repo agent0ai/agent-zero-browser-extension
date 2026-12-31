@@ -8,12 +8,20 @@ every upload.
 - Item ID: `nhliclifilepdkoolioacpjpijomfplj`, publisher account `chadwick.jones`.
 - The public key in `src/production-identity.json` produces that ID. Its
   SHA-256 is `d7b82b858b4f3aeeb8e02f9f89ec5fb97e3209a3d742f2d5d62248071df57459`.
-- Category: Productivity. Language: English.
+- [Public listing](https://chromewebstore.google.com/detail/agent-zero-chrome-bridge/nhliclifilepdkoolioacpjpijomfplj)
+- Category: Developer Tools (Productivity). Language: English (United States).
 
 | Version | Date | Status |
 | --- | --- | --- |
 | 0.1.0 | 2026-09-05 | Draft uploaded, never submitted for review. |
-| 0.3.0 | | Replaces the draft. Not uploaded yet. |
+| 0.1.1 | 2026-10-04 | Previous public Store version. |
+| 0.3.0 | 2026-12-31 | Submitted 2026-12-30. Approved and published to the same public item. |
+
+The [0.3.0 release](https://github.com/agent0ai/agent-zero-browser-extension/releases/tag/extension-v0.3.0)
+and the Store package were built from
+[`2e20541`](https://github.com/agent0ai/agent-zero-browser-extension/commit/2e20541d9d1ba8c59e45496281b5037bf341b13c).
+The Store ZIP SHA-256 is
+`be6f6832ff9d2c665c254e04e9fababdafe3463f4ef178a0a5e34819df490486`.
 
 ## Before submitting
 

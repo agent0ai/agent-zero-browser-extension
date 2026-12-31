@@ -2,15 +2,27 @@
 
 ## Install the extension
 
-Until the Chrome Web Store listing is live, download the unpacked ZIP for
-version 0.3.0 or newer from this repository's
-[Releases](https://github.com/agent0ai/agent-zero-browser-extension/releases)
-page and extract it to a folder you can keep. Open
-`chrome://extensions`, enable **Developer mode**, and click **Load unpacked**.
-Choose the `extension` folder containing `manifest.json`. Pin **Agent Zero**
-using Chrome's extensions menu if you want it visible in your toolbar.
+Open [Agent Zero Chrome Bridge in the Chrome Web Store](https://chromewebstore.google.com/detail/agent-zero-chrome-bridge/nhliclifilepdkoolioacpjpijomfplj)
+and select **Add to Chrome**, then **Add extension**. Open Chrome's Extensions
+menu and pin **Agent Zero Chrome Bridge** so you can share a tab from the toolbar.
+
+If you already installed the Store version, Chrome updates it automatically.
+Check `chrome://extensions` for version **0.3.0** or newer. You can now
+connect directly to Agent Zero without the companion app or pairing.
+
+### Install the unpacked ZIP instead
+
+Download `agent-zero-browser-0.3.0-unpacked.zip` or a newer unpacked ZIP
+from [Releases](https://github.com/agent0ai/agent-zero-browser-extension/releases)
+and extract it to a folder you can keep. Open `chrome://extensions`, enable
+**Developer mode**, click **Load unpacked** and choose the
+`Agent-Zero-Browser/extension` folder containing `manifest.json`.
 
 ## Connect your instance
+
+Use an Agent Zero instance with a model configured and the **Chrome side panel**
+Browser runtime. The `agent0ai/agent-zero:v3` Docker image includes this runtime
+starting with `pre-v3.9`.
 
 Click the Agent Zero toolbar icon. Enter the address normally used for its Web
 UI or select **Use current tab** when that Web UI is already open in Chrome.
