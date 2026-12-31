@@ -4,6 +4,10 @@ Open your Agent Zero instance in the Chrome side panel. Use your existing
 chats, projects, settings, and permissions in the same Web UI that runs on
 your instance.
 
+[Install Agent Zero Chrome Bridge from the Chrome Web Store](https://chromewebstore.google.com/detail/agent-zero-chrome-bridge/nhliclifilepdkoolioacpjpijomfplj).
+You need an Agent Zero instance with the **Chrome side panel** Browser runtime.
+Version 0.3.0 connects directly to your instance without a companion app or pairing.
+
 1. Click **Agent Zero** in the Chrome toolbar.
 2. Enter the instance URL and choose **Connect**, or use the current tab if
    you opened Agent Zero there first.

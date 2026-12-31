@@ -41,9 +41,12 @@ unexpected files and validate every archived file. They produce candidates
 for review. Publication and the source and asset review in
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) are separate release steps.
 
-Attach the guided ZIP to the version's GitHub release.
-[docs/INSTALL.md](docs/INSTALL.md) sends users to the Releases page until the
-Chrome Web Store listing is live.
+Attach the guided ZIP to the version's GitHub release. Upload the Store ZIP to
+the [existing Chrome Web Store item](https://chromewebstore.google.com/detail/agent-zero-chrome-bridge/nhliclifilepdkoolioacpjpijomfplj).
+Record the submission and publication dates in [CHROMEWEBSTORE.md](CHROMEWEBSTORE.md).
+After publication, check the public version and the package Chrome serves.
+Keep the Store link and unpacked instructions in [docs/INSTALL.md](docs/INSTALL.md)
+current.
 
 The Windows native signing work and the previous browser bridge protocol
 belong to version 0.1 and its associated repositories.
